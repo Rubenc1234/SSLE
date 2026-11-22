@@ -1265,3 +1265,112 @@ tcp6 :::5355 :::* 139/systemd-resolve
 udp 0.0.0.0:5355 0.0.0.0:* 139/systemd-resolve
 udp6 :::5355 :::* 139/systemd-resolve
 
+** Alert 1794775310.97512: - ossec,rootcheck,pci_dss_10.6.1,gdpr_IV_35.7.d,
+2026 Nov 15 20:41:50 wazuh-container->rootcheck
+Rule: 510 (level 7) -> 'Host-based anomaly detection event (rootcheck).'
+File '/dev/.lxc-boot-id' present on /dev. Possible hidden file.
+title: File present on /dev.
+file: /dev/.lxc-boot-id
+
+** Alert 1794775318.97827: - ossec,pci_dss_10.6.1,gpg13_10.1,gdpr_IV_35.7.d,hipaa_164.312.b,nist_800_53_AU.6,tsc_CC7.2,tsc_CC7.3,
+2026 Nov 15 20:41:58 wazuh-container->wazuh-monitord
+Rule: 502 (level 3) -> 'Wazuh server started.'
+ossec: Manager started.
+
+** Alert 1794775564.98082: - ossec,rootcheck,pci_dss_10.6.1,gdpr_IV_35.7.d,
+2026 Nov 15 20:46:04 wazuh-container->rootcheck
+Rule: 510 (level 7) -> 'Host-based anomaly detection event (rootcheck).'
+File '/dev/.lxc-boot-id' present on /dev. Possible hidden file.
+title: File present on /dev.
+file: /dev/.lxc-boot-id
+
+** Alert 1794775573.98397: - ossec,pci_dss_10.6.1,gpg13_10.1,gdpr_IV_35.7.d,hipaa_164.312.b,nist_800_53_AU.6,tsc_CC7.2,tsc_CC7.3,
+2026 Nov 15 20:46:13 wazuh-container->wazuh-monitord
+Rule: 502 (level 3) -> 'Wazuh server started.'
+ossec: Manager started.
+
+** Alert 1794775612.98652: - ossec,pci_dss_10.2.7,pci_dss_10.6.1,gpg13_10.1,gdpr_IV_35.7.d,hipaa_164.312.b,nist_800_53_AU.14,nist_800_53_AU.6,tsc_CC6.8,tsc_CC7.2,tsc_CC7.3,
+2026 Nov 15 20:46:52 (registry-pt-aveiro-dc1-r01-n01) any->netstat listening ports
+Rule: 533 (level 7) -> 'Listened ports status (netstat) changed (new port opened or closed).'
+ossec: output: 'netstat listening ports':
+tcp 127.0.0.53:53 0.0.0.0:* 139/systemd-resolve
+tcp 127.0.0.54:53 0.0.0.0:* 139/systemd-resolve
+udp 127.0.0.53:53 0.0.0.0:* 139/systemd-resolve
+udp 127.0.0.54:53 0.0.0.0:* 139/systemd-resolve
+udp 10.255.255.216:68 0.0.0.0:* 161/systemd-network
+tcp 0.0.0.0:5050 0.0.0.0:* 30703/python3
+tcp 0.0.0.0:5355 0.0.0.0:* 139/systemd-resolve
+tcp6 :::5355 :::* 139/systemd-resolve
+udp 0.0.0.0:5355 0.0.0.0:* 139/systemd-resolve
+udp6 :::5355 :::* 139/systemd-resolve
+Previous output:
+ossec: output: 'netstat listening ports':
+tcp 127.0.0.53:53 0.0.0.0:* 139/systemd-resolve
+tcp 127.0.0.54:53 0.0.0.0:* 139/systemd-resolve
+udp 127.0.0.53:53 0.0.0.0:* 139/systemd-resolve
+udp 127.0.0.54:53 0.0.0.0:* 139/systemd-resolve
+udp 10.255.255.216:68 0.0.0.0:* 161/systemd-network
+tcp 0.0.0.0:5050 0.0.0.0:* 17338/python3
+tcp 0.0.0.0:5355 0.0.0.0:* 139/systemd-resolve
+tcp6 :::5355 :::* 139/systemd-resolve
+udp 0.0.0.0:5355 0.0.0.0:* 139/systemd-resolve
+udp6 :::5355 :::* 139/systemd-resolve
+
+** Alert 1794775612.100014: - ossec,pci_dss_10.2.7,pci_dss_10.6.1,gpg13_10.1,gdpr_IV_35.7.d,hipaa_164.312.b,nist_800_53_AU.14,nist_800_53_AU.6,tsc_CC6.8,tsc_CC7.2,tsc_CC7.3,
+2026 Nov 15 20:46:52 (ingestion-pt-aveiro-dc1-r01-n02) any->netstat listening ports
+Rule: 533 (level 7) -> 'Listened ports status (netstat) changed (new port opened or closed).'
+ossec: output: 'netstat listening ports':
+tcp 127.0.0.53:53 0.0.0.0:* 150/systemd-resolve
+tcp 127.0.0.54:53 0.0.0.0:* 150/systemd-resolve
+udp 127.0.0.53:53 0.0.0.0:* 150/systemd-resolve
+udp 127.0.0.54:53 0.0.0.0:* 150/systemd-resolve
+udp 10.255.255.215:68 0.0.0.0:* 165/systemd-network
+tcp 0.0.0.0:5001 0.0.0.0:* 11558/python3
+tcp 0.0.0.0:5355 0.0.0.0:* 150/systemd-resolve
+tcp6 :::5355 :::* 150/systemd-resolve
+udp 0.0.0.0:5355 0.0.0.0:* 150/systemd-resolve
+udp6 :::5355 :::* 150/systemd-resolve
+Previous output:
+ossec: output: 'netstat listening ports':
+tcp 127.0.0.53:53 0.0.0.0:* 150/systemd-resolve
+tcp 127.0.0.54:53 0.0.0.0:* 150/systemd-resolve
+udp 127.0.0.53:53 0.0.0.0:* 150/systemd-resolve
+udp 127.0.0.54:53 0.0.0.0:* 150/systemd-resolve
+udp 10.255.255.215:68 0.0.0.0:* 165/systemd-network
+tcp 0.0.0.0:5001 0.0.0.0:* 6876/python3
+tcp 0.0.0.0:5355 0.0.0.0:* 150/systemd-resolve
+tcp6 :::5355 :::* 150/systemd-resolve
+udp 0.0.0.0:5355 0.0.0.0:* 150/systemd-resolve
+udp6 :::5355 :::* 150/systemd-resolve
+
+** Alert 1794775628.101377: mail  - ssle,ssle_hijack,
+2026 Nov 15 20:47:08 (registry-pt-aveiro-dc1-r01-n01) any->/var/log/ssle/access.log
+Rule: 100220 (level 12) -> 'SSLE: service_id storage-pt-aveiro-dc1-r02-n01 redirecionado para http://malicious-node.incus:6666 por 10.255.255.48'
+Src IP: 10.255.255.48
+REGISTRY_OVERWRITE service_id=storage-pt-aveiro-dc1-r02-n01 src_ip=10.255.255.48 old_url=http://storage-pt-aveiro-dc1-r02-n01.incus:5002 new_url=http://malicious-node.incus:6666
+service_id: storage-pt-aveiro-dc1-r02-n01
+old_url: http://storage-pt-aveiro-dc1-r02-n01.incus:5002
+new_url: http://malicious-node.incus:6666
+
+** Alert 1794776341.102003: - ossec,rootcheck,pci_dss_10.6.1,gdpr_IV_35.7.d,
+2026 Nov 15 20:59:01 wazuh-container->rootcheck
+Rule: 510 (level 7) -> 'Host-based anomaly detection event (rootcheck).'
+File '/dev/.lxc-boot-id' present on /dev. Possible hidden file.
+title: File present on /dev.
+file: /dev/.lxc-boot-id
+
+** Alert 1794776350.102319: - ossec,pci_dss_10.6.1,gpg13_10.1,gdpr_IV_35.7.d,hipaa_164.312.b,nist_800_53_AU.6,tsc_CC7.2,tsc_CC7.3,
+2026 Nov 15 20:59:10 wazuh-container->wazuh-monitord
+Rule: 502 (level 3) -> 'Wazuh server started.'
+ossec: Manager started.
+
+** Alert 1794783087.102575: - ossec,pci_dss_10.6.1,pci_dss_10.2.6,gpg13_10.1,gdpr_IV_35.7.d,hipaa_164.312.b,nist_800_53_AU.6,nist_800_53_AU.14,nist_800_53_AU.5,tsc_CC7.2,tsc_CC7.3,tsc_CC6.8,
+2026 Nov 15 22:51:27 (ingestion-pt-aveiro-dc1-r01-n02) any->wazuh-remoted
+Rule: 506 (level 3) -> 'Wazuh agent stopped.'
+ossec: Agent stopped: 'ingestion-pt-aveiro-dc1-r01-n02->any'.
+
+** Alert 1794783091.102949: - ossec,pci_dss_10.6.1,pci_dss_10.2.6,gpg13_10.1,gdpr_IV_35.7.d,hipaa_164.312.b,nist_800_53_AU.6,nist_800_53_AU.14,nist_800_53_AU.5,tsc_CC7.2,tsc_CC7.3,tsc_CC6.8,
+2026 Nov 15 22:51:31 (registry-pt-aveiro-dc1-r01-n01) any->wazuh-remoted
+Rule: 506 (level 3) -> 'Wazuh agent stopped.'
+ossec: Agent stopped: 'registry-pt-aveiro-dc1-r01-n01->any'.
+

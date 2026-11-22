@@ -1,0 +1,12 @@
+time_utc,serie,valor
+2026-11-22T20:27:55+00:00,"instance=registry-pt-aveiro-dc1-r01-n01.incus:5050, name=sensor",2.0
+2026-11-22T20:28:10+00:00,"instance=registry-pt-aveiro-dc1-r01-n01.incus:5050, name=sensor",2.0
+2026-11-22T20:28:25+00:00,"instance=registry-pt-aveiro-dc1-r01-n01.incus:5050, name=sensor",2.0
+2026-11-22T20:28:40+00:00,"instance=registry-pt-aveiro-dc1-r01-n01.incus:5050, name=sensor",2.0
+2026-11-22T20:28:55+00:00,"instance=registry-pt-aveiro-dc1-r01-n01.incus:5050, name=sensor",2.0
+2026-11-22T20:29:10+00:00,"instance=registry-pt-aveiro-dc1-r01-n01.incus:5050, name=sensor",14.0
+2026-11-22T20:29:25+00:00,"instance=registry-pt-aveiro-dc1-r01-n01.incus:5050, name=sensor",2.0
+2026-11-22T20:29:40+00:00,"instance=registry-pt-aveiro-dc1-r01-n01.incus:5050, name=sensor",2.0
+2026-11-22T20:29:55+00:00,"instance=registry-pt-aveiro-dc1-r01-n01.incus:5050, name=sensor",2.0
+2026-11-22T20:30:10+00:00,"instance=registry-pt-aveiro-dc1-r01-n01.incus:5050, name=sensor",2.0
+2026-11-22T20:30:25+00:00,"instance=registry-pt-aveiro-dc1-r01-n01.incus:5050, name=sensor",2.0
