@@ -1,58 +1,53 @@
-### Modelo de Atacante (*Threat Model*)
+### Modelo de atacante (*threat model*)
 
-#### Perfil e Posição na Rede
+#### Perfil e posição na rede
 
-O atacante é um agente malicioso que controla um ou mais contentores Incus ligados à rede `incus-default`, partilhada pelos microsserviços da arquitetura SOA. Embora não possua privilégios administrativos sobre o host ou acesso à gestão global do Incus, encontra-se dentro do domínio de comunicação dos serviços, podendo comunicar diretamente com os endpoints acessíveis na rede interna.
+No contexto experimental avaliado, o atacante é executado num único contentor Incus (`attacker-pt-aveiro-dc1-r99-n99`, com endereço IP `10.255.255.48`) ligado à rede `10.255.255.0/24` (`incus-default`), partilhada pelos serviços da arquitetura SOA. Embora não possua privilégios administrativos sobre o anfitrião nem gestão global do Incus, encontra-se no mesmo domínio de rede interna e dispõe de acesso HTTP direto aos endpoints acessíveis dos serviços.
 
-Assume-se que o atacante conhece os nomes hierárquicos dos serviços, os endereços IP, as portas utilizadas e a topologia básica da arquitetura.
+Assume-se que o atacante conhece os nomes dos contentores/serviços, os endereços IP, as portas expostas e a topologia básica da arquitetura.
 
-#### Contexto Tecnológico e Fronteira de Confiança
+#### Contexto tecnológico e fronteira de confiança
 
-A arquitetura é composta pelos microsserviços Registry, Ingestion, Storage e Analytics, bem como por sensores, implementados em Python/Flask e executados em contentores Incus individuais. Os dados são armazenados numa base de dados SQLite, utilizada pelo serviço Storage.
+A arquitetura integra os serviços Registry (`5050`), Ingestion (`5001`), Storage (`5002`, com base de dados SQLite) e Analytics (`5003`), implementados em Python/Flask em contentores Incus individuais, além de sensores que não expõem servidor HTTP e enviam leituras de temperatura.
 
-As comunicações entre os microsserviços são realizadas através de HTTP, sem implementação de TLS na arquitetura base. Todos os contentores se encontram ligados à mesma bridge `incus-default`, permitindo comunicação direta entre os serviços.
+As comunicações ocorrem por HTTP (sem TLS) sobre a bridge `incus-default`. A partilha desta rede interna constitui uma fronteira de confiança crítica: qualquer contentor nela ligado pode interagir com endpoints internos abertos na ausência de autenticação, autorização ou segmentação adicional.
 
-A bridge partilhada constitui uma fronteira de confiança relevante, uma vez que um contentor controlado pelo atacante pode interagir com os endpoints internos dos restantes serviços, caso estes estejam acessíveis e não existam mecanismos adequados de autenticação, autorização ou segmentação de rede.
+#### Capacidades do atacante
 
-#### Capacidades do Atacante
+No âmbito do modelo e das experiências realizadas, considera-se que o atacante pode:
 
-Assume-se que o atacante possui as seguintes capacidades:
+- Enviar pedidos HTTP para os endpoints acessíveis, tendo sido experimentalmente demonstrada a consulta de `/temperatures` e `/services/<nome>` e a escrita em `/register` e `/ingest`.
+- Utilizar nomes de serviços, endereços IP e portas da rede interna.
+- Explorar a ausência de autenticação em `/register`, `/heartbeat` e nos endpoints de leitura, bem como a inexistência de *rate limiting* aplicacional ou validação de `device_id` contra sensores registados.
+- Enviar um `source_ip` arbitrário no corpo do pedido, sabendo que em `POST /ingest` o Ingestion ignora esse valor e preenche `source_ip` com `request.remote_addr`.
+- Gerar tráfego elevado para `POST /ingest` (cenários com *payloads* de grande dimensão não foram testados).
+- Registar identidades falsas via `POST /register` e sobrescrever o URL de um `service_id` existente para tentar redirecionar a descoberta de serviços.
 
-- Enviar pedidos HTTP arbitrários para os endpoints acessíveis dos microsserviços, incluindo `/ingest`, `/register` e `/store`.
-- Conhecer e utilizar os nomes dos serviços, endereços IP e portas expostas na rede interna.
-- Explorar vulnerabilidades de lógica e mecanismos de segurança ausentes, como a falta de autenticação no Registry, ausência de *rate-limiting* e validação insuficiente de entradas.
-- Manipular os metadados enviados nos pedidos, incluindo o campo `source_ip`, quando este é utilizado sem validação adequada.
-- Gerar tráfego elevado e enviar *payloads* excessivamente grandes, procurando esgotar recursos computacionais.
-- Controlar múltiplos sensores ou contentores com diferentes endereços IP na bridge, permitindo simular ataques distribuídos e contornar mecanismos de limitação baseados exclusivamente no IP.
-- Registar serviços ou sensores não legítimos e tentar comprometer a descoberta de serviços através do Registry.
+Cenários com múltiplos atacantes ou múltiplos IPs de origem não foram testados no protótipo.
 
-#### Limitações do Atacante
+#### Limitações do atacante
 
 Para delimitar o âmbito da análise, assume-se que o atacante:
 
-- Não possui privilégios de `root` no host que aloja os contentores.
-- Não possui acesso administrativo ao daemon ou à gestão global do Incus.
-- Não possui acesso direto aos ficheiros, logs ou bases de dados internos dos restantes contentores.
-- Não consegue realizar *container escapes* nem comprometer diretamente o kernel ou o host.
+- Não possui privilégios de `root` no anfitrião que aloja os contentores.
+- Não possui acesso administrativo ao *daemon* ou à gestão global do Incus.
+- Não possui acesso direto aos ficheiros, logs ou bases de dados internas dos restantes contentores.
+- Não executou código dentro dos processos dos serviços.
 - Não possui acesso físico à infraestrutura.
 
-Estas limitações constituem pressupostos do modelo experimental e não garantias absolutas de segurança da plataforma.
-
-#### Ativos a Proteger
+#### Ativos a proteger
 
 Os principais ativos da arquitetura são:
 
-- **Disponibilidade dos microsserviços:** assegurar o funcionamento contínuo dos serviços Ingestion, Storage, Analytics e Registry.
-- **Integridade dos dados:** garantir que as leituras de temperatura armazenadas correspondem a medições legítimas e não foram manipuladas.
-- **Autenticidade dos serviços:** garantir que os registos do Registry correspondem a serviços legítimos e que os mecanismos de descoberta não são manipulados.
+- **Disponibilidade dos serviços:** assegurar o funcionamento contínuo dos serviços Ingestion, Storage, Analytics e Registry.
+- **Integridade dos dados:** garantir que as leituras de temperatura armazenadas na SQLite correspondem a medições legítimas e não são adulteradas ou contaminadas por dados falsos.
+- **Autenticidade dos serviços:** garantir que os registos no Registry correspondem a serviços legítimos e que a descoberta não é manipulada.
 - **Confiabilidade dos resultados analíticos:** assegurar que os resultados produzidos pelo Analytics refletem dados legítimos e consistentes.
 
-#### Objetivos do Atacante e Mapeamento CIA / STRIDE
+#### Objetivos do atacante e mapeamento CIA / STRIDE
 
-Os cenários de ataque selecionados procuram comprometer as seguintes propriedades de segurança:
+Os cenários de ataque avaliados visam comprometer as seguintes propriedades de segurança:
 
-- **Ramo A — Disponibilidade (DoS):** provocar a indisponibilidade do serviço Ingestion através de inundação de pedidos HTTP ao endpoint `/ingest` ou envio de *payloads* excessivos, causando esgotamento de recursos computacionais. Corresponde à categoria **Denial of Service** do STRIDE.
-
-- **Ramo B — Integridade (Sensores Falsos / Ataque Distribuído):** comprometer a integridade dos dados através do registo de sensores não legítimos e da injeção de leituras de temperatura falsas em massa, contaminando a base de dados SQLite e comprometendo os resultados analíticos. Relaciona-se com **Tampering** e **Spoofing** no STRIDE.
-
-- **Ramo C — Autenticidade (Registry Hijacking / Spoofing):** comprometer a autenticidade dos serviços através da usurpação de identidades no Registry, sobrescrevendo registos existentes ou manipulando a descoberta de serviços para redirecionar comunicações para endpoints controlados pelo atacante. Corresponde principalmente a **Spoofing**, podendo também envolver **Tampering**.
+- **Ramo A — Disponibilidade (*DoS Flood*):** sobrecarregar o endpoint `POST /ingest` do Ingestion a partir de `10.255.255.48` (nó `A1`), propagando carga ao Storage e degradando o serviço. 
+- **Ramo B — Integridade (*Botnet* de sensores falsos):** registar sensores falsos via `POST /register` (`bot-sensor-aveiro-XXX`, nó `B1`) e/ou injetar leituras falsas via `POST /ingest` na base de dados SQLite (nó `B2`, independente de `B1` por o Ingestion aceitar `device_id` não registados), contaminando os dados e os resultados analíticos.
+- **Ramo C — Autenticidade (*Registry Hijacking*):** comprometer a autenticidade da descoberta através de uma operação **AND** entre sobrescrever um `service_id` legítimo via `POST /register` (`C1`) e redirecionar a descoberta para um URL malicioso após a expiração da *cache* de 10 s do Ingestion (`C2`).

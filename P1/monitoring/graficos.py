@@ -14,6 +14,7 @@ Janela do grafico: de (start - 60 s) ate (at + 30 s), step 15 s (= scrape).
 Linhas verticais: inicio/fim do ataque (meta.txt) e alertas Wazuh
 (100201, 100211, 100220, 651, 652) lidos de evidencias/_wazuh/.
 """
+
 import argparse, csv, glob, json, os, sys
 from datetime import datetime, timezone
 import requests

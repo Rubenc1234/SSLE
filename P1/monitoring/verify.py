@@ -24,6 +24,7 @@ Flags:
   BLOQ?         enviados - ConnectTimeout nao bate com o que o servidor viu do atacante (+-5%/10)
 Uma flag e um sinal para investigar, nao prova de erro.
 """
+
 import argparse, ast, calendar, glob, json, os, re, time
 from datetime import datetime
 

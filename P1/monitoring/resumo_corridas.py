@@ -25,6 +25,7 @@ Convencoes: tempos 's' = segundos desde o start do meta.txt. Alertas Wazuh: ARRE
 legendas do graficos.py). Instantes do access.log: segundo inteiro (o log nao tem milissegundos).
 Janela = [at - largura, at], com at = at_epoch ou start + offset (como verify.py/graficos.py).
 """
+
 import argparse, ast, bisect, calendar, csv, glob, json, math, os, re, sqlite3, time
 from collections import Counter, defaultdict
 from datetime import datetime, timezone

@@ -1,17 +1,3 @@
-
-"""
-Prometheus metrics for the SSLE Threat Detection project.
-
-Contains:
-- Generic RED metrics (Rate, Errors, Duration)
-- Branch A: DoS / payload monitoring
-- Branch B: Integrity / fake sensor monitoring
-- Branch C: Registry authenticity / hijacking monitoring
-
-IMPORTANT:
-Never use device_id, source_ip, or interpolated URLs as metric labels.
-"""
-
 from prometheus_client import Counter, Gauge, Histogram
 
 

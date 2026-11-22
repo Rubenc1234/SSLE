@@ -1,18 +1,3 @@
-
-"""
-Flask middleware for Prometheus instrumentation.
-
-Automatically collects:
-- HTTP request count
-- HTTP request duration
-- HTTP response status codes
-- Request body size on the Ingestion /ingest endpoint
-
-Usage:
-    from monitoring.middleware import instrument_app
-    instrument_app(app)
-"""
-
 import time
 
 from flask import g, request
