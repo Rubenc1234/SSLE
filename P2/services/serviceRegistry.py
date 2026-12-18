@@ -15,6 +15,9 @@ from monitoring.metrics import (
     update_registry_entries_per_name,
 )
 
+import os, json
+from common.auth import Verifier, load_keyring
+
 app = Flask(__name__)
 
 instrument_app(app)
@@ -31,11 +34,36 @@ registry_lock = threading.Lock()
 update_registry_entries_per_name({})
 
 # --------------------------------------------------
+# AUTHENTICATION
+# --------------------------------------------------
+
+AUTH_ON = os.environ.get("AUTH_MODE", "off") == "on"
+if AUTH_ON:
+    _ring = load_keyring(os.environ["KEYS_PATH"])
+    verifier = Verifier(_ring["recv"])
+    with open(os.environ["POLICY_PATH"]) as f:
+        policy = json.load(f)
+
+def authenticate():
+    """Devolve (emissor, None) ou (None, resposta de erro)."""
+    if not AUTH_ON:
+        return None, None
+    path = request.path + (("?" + request.query_string.decode()) if request.query_string else "")
+    ok, info = verifier.verify(request.method, path, request.get_data(), request.headers)
+    if not ok:
+        print(f"AUTH_FAIL reason={info} src_ip={request.remote_addr} path={request.path}", flush=True)
+        return None, (jsonify({"error": "unauthorized"}), 401)
+    return info, None
+
+# --------------------------------------------------
 # REGISTRATION
 # --------------------------------------------------
 
 @app.route('/register', methods=['POST'])
 def register():
+    who, err = authenticate()
+    if err:
+        return err
     data = request.get_json(silent=True)
 
     if not data:
@@ -51,6 +79,13 @@ def register():
         return jsonify({
             "error": "Missing service_id, name or url"
         }), 400
+
+    if AUTH_ON:
+        pol = policy.get(who)
+        if not pol or service_id != who or name != pol["name"] or url != pol["url"]:
+            print(f"AUTH_DENY sender={who} service_id={service_id} name={name} "
+                  f"url={url} src_ip={request.remote_addr}", flush=True)
+            return jsonify({"error": "forbidden"}), 403
 
     service = {
         "name": name,
@@ -124,12 +159,18 @@ def get_all_services():
 def heartbeat():
     data = request.get_json(silent=True)
 
+    who, err = authenticate()
+    if err:
+        return err
+
     if not data:
         return jsonify({
             "error": "Missing JSON body"
         }), 400
 
     service_id = data.get("service_id")
+    if AUTH_ON and service_id != who:
+        return jsonify({"error": "forbidden"}), 403
 
     with registry_lock:
         if service_id not in registry:

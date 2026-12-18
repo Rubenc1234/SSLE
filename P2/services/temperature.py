@@ -5,6 +5,8 @@ import random
 import threading
 import requests
 
+from common.auth import signed_post, REGISTRY_ID
+
 
 # --------------------------------------------------
 # CONFIGURATION
@@ -69,11 +71,12 @@ def register():
     }
 
     try:
-        response = requests.post(
+        """response = requests.post(
             f"{REGISTRY_URL}/register",
             json=payload,
             timeout=REGISTRY_TIMEOUT
-        )
+        )"""
+        response = signed_post(f"{REGISTRY_URL}/register", payload, REGISTRY_ID, timeout=REGISTRY_TIMEOUT)
 
         response.raise_for_status()
 
@@ -102,11 +105,15 @@ def heartbeat():
                     time.sleep(HEARTBEAT_INTERVAL)
                     continue
 
-            response = requests.post(
+            """response = requests.post(
                 f"{REGISTRY_URL}/heartbeat",
                 json={"service_id": DEVICE_ID},
                 timeout=REGISTRY_TIMEOUT
-            )
+            )"""
+
+            response = signed_post(f"{REGISTRY_URL}/heartbeat",
+                       {"service_id": DEVICE_ID}, REGISTRY_ID,
+                       timeout=REGISTRY_TIMEOUT)
 
             if response.status_code == 404:
                 print(

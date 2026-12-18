@@ -11,6 +11,8 @@ from monitoring.middleware import instrument_app
 from monitoring.metrics import set_storage_unique_devices
 from prometheus_client import generate_latest
 
+from common.auth import signed_post, REGISTRY_ID
+
 
 app = Flask(__name__)
 
@@ -116,11 +118,12 @@ def register():
     }
 
     try:
-        response = requests.post(
+        """response = requests.post(
             f"{REGISTRY_URL}/register",
             json=payload,
             timeout=REQUEST_TIMEOUT
-        )
+        )"""
+        response = signed_post(f"{REGISTRY_URL}/register", payload, REGISTRY_ID, timeout=REQUEST_TIMEOUT)
 
         response.raise_for_status()
 
@@ -149,11 +152,14 @@ def heartbeat():
                     time.sleep(HEARTBEAT_INTERVAL)
                     continue
 
-            response = requests.post(
+            """response = requests.post(
                 f"{REGISTRY_URL}/heartbeat",
                 json={"service_id": SERVICE_ID},
                 timeout=REQUEST_TIMEOUT
-            )
+            )"""
+            response = signed_post(f"{REGISTRY_URL}/heartbeat",
+                        {"service_id": SERVICE_ID}, REGISTRY_ID,
+                        timeout=REQUEST_TIMEOUT)
 
             if response.status_code == 404:
                 print("Registry lost this service. Re-registering...")
