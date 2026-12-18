@@ -31,6 +31,7 @@ def main():
     ap.add_argument("--env", choices=["local", "incus"], required=True)
     env = ap.parse_args().env
 
+    # cria chave mestra (se não existir)
     mk = ROOT / "security" / "master.key"
     if not mk.exists():
         mk.write_text(secrets.token_hex(32))
@@ -40,17 +41,20 @@ def main():
     out = ROOT / "security" / "out" / env
     (out / "keys").mkdir(parents=True, exist_ok=True)
 
+    # incializa keyrings vaziosa e distribui chaves derivadas
     ids = {REG, *SERVICES, *SEN}
     rings = {i: {"id": i, "send": {}, "recv": {}} for i in ids}
     for a, b in LINKS:
         k = derive_key(master, a, b).hex()
         rings[a]["send"][b] = k
         rings[b]["recv"][a] = k
+    # grava keyrings em JSON
     for i, ring in rings.items():
         p = out / "keys" / f"{i}.json"
         p.write_text(json.dumps(ring, indent=2))
         p.chmod(0o600)
 
+    # cria policy.json
     policy = {}
     for sid, (name, typ, port) in SERVICES.items():
         host = "localhost" if env == "local" else f"{sid}.incus"

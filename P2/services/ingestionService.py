@@ -8,11 +8,12 @@ import time
 from monitoring.middleware import instrument_app
 from prometheus_client import generate_latest
 
-from common.auth import signed_post, REGISTRY_ID
+from common.auth import signed_post, REGISTRY_ID, build_verifier, authenticate_flask
 
 app = Flask(__name__)
 
 instrument_app(app)
+verifier = build_verifier()   # None se AUTH_MODE=off
 
 # --------------------------------------------------
 # CONFIGURATION
@@ -54,9 +55,9 @@ DISCOVERY_TIMEOUT = 3
 HEARTBEAT_INTERVAL = 5
 DISCOVERY_CACHE_TTL = 10
 
-# Storage discovery cache
-_storage_url = None
-_storage_url_time = 0.0
+# Storage discovery cache: (service_id, url)
+_storage = None
+_storage_time = 0.0
 _storage_cache_lock = threading.Lock()
 
 # Prevent concurrent registration attempts
@@ -151,53 +152,54 @@ def heartbeat():
 # --------------------------------------------------
 
 def invalidate_storage_cache():
-    global _storage_url, _storage_url_time
+    global _storage, _storage_time
     with _storage_cache_lock:
-        _storage_url = None
-        _storage_url_time = 0.0
+        _storage = None
+        _storage_time = 0.0
+
 
 def discover_storage():
-    global _storage_url, _storage_url_time
+    """Devolve (service_id, url) do Storage."""
+    global _storage, _storage_time
 
     now = time.monotonic()
 
-    # Return cached URL while it is still valid
     with _storage_cache_lock:
-        if (
-            _storage_url
-            and now - _storage_url_time < DISCOVERY_CACHE_TTL
-        ):
-            return _storage_url
-
-        # Save the previous URL as a fallback
-        cached_url = _storage_url
+        if _storage and now - _storage_time < DISCOVERY_CACHE_TTL:
+            return _storage
+        cached = _storage
 
     try:
         response = requests.get(
             f"{REGISTRY_URL}/services/storage-service",
             timeout=DISCOVERY_TIMEOUT
         )
-
         response.raise_for_status()
-        storage_url = response.json().get("url")
+        body = response.json()
+        storage_url = body.get("url")
+        storage_id = body.get("service_id")
 
-        if not storage_url:
-            raise ValueError("Registry returned no Storage URL")
+        if not storage_url or not storage_id:
+            raise ValueError("Registry returned no Storage URL/ID")
 
-        storage_url = storage_url.rstrip("/")
+        # o GET ao Registry não é autenticado: só assinamos para identidades de Storage
+        if not storage_id.startswith("storage-"):
+            raise ValueError(f"service_id inesperado: {storage_id}")
+
+        found = (storage_id, storage_url.rstrip("/"))
 
         with _storage_cache_lock:
-            _storage_url = storage_url
-            _storage_url_time = time.monotonic()
+            _storage = found
+            _storage_time = time.monotonic()
 
-        return storage_url
+        return found
 
     except (requests.RequestException, ValueError, TypeError) as e:
         print("Storage discovery error:", e)
 
-        if cached_url:
-            print("Using last known Storage URL:", cached_url)
-            return cached_url
+        if cached:
+            print("Using last known Storage:", cached[1])
+            return cached
 
         raise RuntimeError(
             "Storage service unavailable and no cached URL exists"
@@ -210,48 +212,41 @@ def discover_storage():
 
 @app.route('/ingest', methods=['POST'])
 def ingest():
+    sender, err = authenticate_flask(verifier)
+    if err:
+        return err
+
     data = request.get_json(silent=True)
 
     if not data:
-        return jsonify({
-            "error": "Missing JSON body"
-        }), 400
+        return jsonify({"error": "Missing JSON body"}), 400
     if not isinstance(data, dict):
-        return jsonify({
-            "error": "JSON body must be an object"
-        }), 400
+        return jsonify({"error": "JSON body must be an object"}), 400
 
     device_id = data.get("device_id")
     temperature = data.get("temperature")
 
-    # Validate required fields
     if device_id is None or temperature is None:
-        return jsonify({
-            "error": "Missing device_id or temperature"
-        }), 400
+        return jsonify({"error": "Missing device_id or temperature"}), 400
 
-    # Validate device ID
     device_id = str(device_id).strip()
-
     if not device_id or len(device_id) > 128:
-        return jsonify({
-            "error": "Invalid device_id"
-        }), 400
+        return jsonify({"error": "Invalid device_id"}), 400
 
-    # Normalize and validate temperature
     try:
         temperature = float(temperature)
-
     except (TypeError, ValueError):
-        return jsonify({
-            "error": "Invalid temperature"
-        }), 400
+        return jsonify({"error": "Invalid temperature"}), 400
 
-    # Reject NaN and infinity
     if not (-50 <= temperature <= 100):
-        return jsonify({
-            "error": "Temperature must be between -50 and 100"
-        }), 400
+        return jsonify({"error": "Temperature must be between -50 and 100"}), 400
+
+    # Um sensor só pode reportar em nome de si próprio.
+    # (Depois da validação, para que input inválido continue a dar 400.)
+    if verifier is not None and device_id != sender:
+        print(f"AUTH_DENY sender={sender} device_id={device_id} "
+              f"src_ip={request.remote_addr}", flush=True)
+        return jsonify({"error": "forbidden"}), 403
 
     payload = {
         "device_id": device_id,
@@ -259,17 +254,23 @@ def ingest():
         "source_ip": request.remote_addr
     }
 
-    # Discover Storage and forward the data
     try:
-        storage_url = discover_storage()
+        storage_id, storage_url = discover_storage()
 
-        response = requests.post(
+        response = signed_post(
             f"{storage_url}/store",
-            json=payload,
+            payload,
+            storage_id,
             timeout=REQUEST_TIMEOUT
         )
 
-        # Se for erro do servidor (>= 500), invalidamos a cache para forçar novo discovery
+        if response.status_code in (401, 403):
+            # problema de chaves/política: tem de ficar visível nos logs
+            print(f"STORAGE_AUTH_REJECTED status={response.status_code} "
+                  f"storage={storage_id}", flush=True)
+            invalidate_storage_cache()
+            return jsonify({"error": "Storage rejected request"}), 502
+
         if response.status_code >= 500:
             invalidate_storage_cache()
             return jsonify({
@@ -284,15 +285,12 @@ def ingest():
             }), 502
 
     except (requests.RequestException, RuntimeError) as e:
-        # Se houver falha de rede/exceção, invalidamos a cache imediatamente
+        print("Storage forward error:", e, flush=True)
         invalidate_storage_cache()
-        return jsonify({
-            "error": str(e)
-        }), 503
+        # mensagem genérica: não expor IDs/chaves internas ao cliente
+        return jsonify({"error": "Storage unavailable"}), 503
 
-    return jsonify({
-        "status": "ingested"
-    }), 200
+    return jsonify({"status": "ingested"}), 200
 
 
 # --------------------------------------------------

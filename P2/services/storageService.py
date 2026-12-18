@@ -11,12 +11,12 @@ from monitoring.middleware import instrument_app
 from monitoring.metrics import set_storage_unique_devices
 from prometheus_client import generate_latest
 
-from common.auth import signed_post, REGISTRY_ID
-
+from common.auth import signed_post, REGISTRY_ID, build_verifier, authenticate_flask
 
 app = Flask(__name__)
 
 instrument_app(app)
+verifier = build_verifier()
 
 unique_devices = set()
 unique_devices_lock = threading.Lock()
@@ -190,6 +190,10 @@ def heartbeat():
 
 @app.route('/store', methods=['POST'])
 def store():
+    sender, err = authenticate_flask(verifier)
+    if err:
+        return err
+
     data = request.get_json(silent=True)
 
     if not data:

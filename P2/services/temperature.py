@@ -44,8 +44,8 @@ MIN_TEMPERATURE = 20.0
 MAX_TEMPERATURE = 30.0
 
 
-# Cache do endereço do Ingestion
-cached_ingestion_url = None
+# Cache do Ingestion: (service_id, url)
+cached_ingestion = None
 last_discovery_time = 0
 
 
@@ -142,18 +142,15 @@ def heartbeat():
 def discover_ingestion():
     """
     Descobre o Ingestion através do Registry.
-    Guarda o último URL conhecido para tolerar
+    Devolve (service_id, url): o service_id é preciso para escolher
+    a chave de assinatura. Guarda o último valor conhecido para tolerar
     falhas temporárias do Registry.
     """
-    global cached_ingestion_url, last_discovery_time
+    global cached_ingestion, last_discovery_time
 
     now = time.monotonic()
-    # verifica se existe um URL em cache e se ainda é válido
-    if (
-        cached_ingestion_url
-        and now - last_discovery_time < DISCOVERY_CACHE_TTL
-    ):
-        return cached_ingestion_url
+    if cached_ingestion and now - last_discovery_time < DISCOVERY_CACHE_TTL:
+        return cached_ingestion
 
     try:
         response = requests.get(
@@ -162,35 +159,26 @@ def discover_ingestion():
         )
         response.raise_for_status()
 
-        ingestion_url = response.json().get("url")
+        body = response.json()
+        ingestion_url = body.get("url")
+        ingestion_id = body.get("service_id")
 
-        if not ingestion_url:
-            raise RuntimeError(
-                "Registry não devolveu o URL do Ingestion"
-            )
+        if not ingestion_url or not ingestion_id:
+            raise RuntimeError("Registry não devolveu o Ingestion")
 
-        cached_ingestion_url = ingestion_url.rstrip("/")
+        cached_ingestion = (ingestion_id, ingestion_url.rstrip("/"))
         last_discovery_time = time.monotonic()
+        return cached_ingestion
 
-        return cached_ingestion_url
-
-    except (
-        requests.RequestException,
-        ValueError,
-        RuntimeError
-    ) as e:
+    except (requests.RequestException, ValueError, RuntimeError) as e:
         print("Erro ao descobrir Ingestion:", e)
 
-        if cached_ingestion_url:
-            print("A utilizar o último URL conhecido.")
-            return cached_ingestion_url
+        if cached_ingestion:
+            print("A utilizar o último Ingestion conhecido.")
+            return cached_ingestion
 
         last_discovery_time = 0
-
-        raise RuntimeError(
-            "Não foi possível descobrir o Ingestion"
-        ) from e
-
+        raise RuntimeError("Não foi possível descobrir o Ingestion") from e
 
 # --------------------------------------------------
 # TEMPERATURE GENERATION
@@ -216,11 +204,8 @@ def read_temperature():
 # --------------------------------------------------
 
 def send_temperature(temperature):
-    """
-    Envia uma leitura ao Ingestion e verifica
-    se o pedido foi aceite.
-    """
-    global cached_ingestion_url, last_discovery_time
+    """Envia uma leitura (assinada se AUTH_MODE=on) e verifica se foi aceite."""
+    global cached_ingestion, last_discovery_time
 
     payload = {
         "device_id": DEVICE_ID,
@@ -228,38 +213,31 @@ def send_temperature(temperature):
     }
 
     try:
-        ingestion_url = discover_ingestion()
+        ingestion_id, ingestion_url = discover_ingestion()
 
-        response = requests.post(
+        response = signed_post(
             f"{ingestion_url}/ingest",
-            json=payload,
+            payload,
+            ingestion_id,
             timeout=INGESTION_TIMEOUT
         )
 
         if response.ok:
-            print(
-                f"Temperatura enviada: {temperature} °C "
-                f"(sensor: {DEVICE_ID})"
-            )
+            print(f"Temperatura enviada: {temperature} °C (sensor: {DEVICE_ID})")
             return True
 
-        print(
-            f"Ingestion respondeu HTTP {response.status_code}: "
-            f"{response.text}"
-        )
+        print(f"Ingestion respondeu HTTP {response.status_code}: {response.text}")
 
         if response.status_code >= 500:
-            cached_ingestion_url = None
+            cached_ingestion = None
             last_discovery_time = 0
 
         return False
 
     except (requests.RequestException, RuntimeError) as e:
         print("Falha ao enviar temperatura:", e)
-
-        cached_ingestion_url = None
+        cached_ingestion = None
         last_discovery_time = 0
-
         return False
 
 

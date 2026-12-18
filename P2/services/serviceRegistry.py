@@ -82,7 +82,13 @@ def register():
 
     if AUTH_ON:
         pol = policy.get(who)
-        if not pol or service_id != who or name != pol["name"] or url != pol["url"]:
+        # service_id = <tipo>-<pais>-<regiao>-<dc>-<rack>-<no>
+        parts = service_id.split("-")
+        loc = [data.get(k) for k in ("country", "region", "dc", "rack", "node")]
+        if (not pol or service_id != who
+                or name != pol["name"] or url != pol["url"]
+                or data.get("type") != pol["type"]
+                or len(parts) != 6 or loc != parts[1:]):
             print(f"AUTH_DENY sender={who} service_id={service_id} name={name} "
                   f"url={url} src_ip={request.remote_addr}", flush=True)
             return jsonify({"error": "forbidden"}), 403
