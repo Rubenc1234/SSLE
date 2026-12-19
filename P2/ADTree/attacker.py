@@ -20,6 +20,8 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import requests
+import random
+from common.auth import signed_request, load_keyring
 
 
 # ==================================================
@@ -44,6 +46,16 @@ DEFAULT_STORAGE = os.environ.get(
 DEFAULT_STORAGE_ID = os.environ.get(
     "STORAGE_SERVICE_ID",
     "storage-001"
+)
+
+SEC_DIR = os.environ.get("SEC_KEYS_DIR", "security/out/local/keys")
+INGESTION_SERVICE_ID = os.environ.get(
+    "INGESTION_SERVICE_ID",
+    "ingestion-pt-aveiro-dc1-r01-n02"
+)
+DEFAULT_STOLEN_SENSOR = os.environ.get(
+    "STOLEN_SENSOR_ID",
+    "sensor-pt-aveiro-dc1-r02-n03"
 )
 
 DEFAULT_TIMEOUT = 3
@@ -298,6 +310,43 @@ def send_request(
             error=error,
             latency=time.monotonic() - start
         )
+
+    return None
+
+def send_signed(
+    metrics,
+    phase,
+    method,
+    url,
+    sender_id,
+    key,
+    timeout=DEFAULT_TIMEOUT,
+    payload=None
+):
+    """Como send_request, mas assina com a chave do emissor indicado."""
+    start = time.monotonic()
+
+    try:
+        response = signed_request(
+            method, url, sender_id, key, payload, timeout=timeout
+        )
+
+        latency = time.monotonic() - start
+
+        metrics.record_request(
+            phase=phase,
+            status_code=response.status_code,
+            latency=latency
+        )
+
+        return response
+
+    except requests.Timeout as error:
+        metrics.record_request(phase=phase, error=error, latency=time.monotonic() - start)
+    except requests.ConnectionError as error:
+        metrics.record_request(phase=phase, error=error, latency=time.monotonic() - start)
+    except requests.RequestException as error:
+        metrics.record_request(phase=phase, error=error, latency=time.monotonic() - start)
 
     return None
 
@@ -776,6 +825,129 @@ def attack_registry_hijack(
 
 
 # ==================================================
+# RAMO S - CHAVE ROUBADA (sensor comprometido)
+# ==================================================
+
+def attack_stolen_key(
+    stolen_sensor_id,
+    victim_sensor_id=None,
+    ingestion_url=None,
+    flood_requests=200,
+    flood_concurrency=20,
+    timeout=DEFAULT_TIMEOUT
+):
+    """
+    Modela um atacante que roubou o keys.json de um sensor legítimo
+    (ex.: exfiltração do contentor, backup mal protegido).
+    Mostra três coisas, por esta ordem:
+      1. não consegue fazer-se passar por OUTRO sensor (403);
+      2. consegue continuar a reportar como SI PRÓPRIO (limitação conhecida);
+      3. consegue fazer flood assinado, sem rate limit por identidade.
+    """
+    metrics = AttackMetrics("stolen-key")
+
+    ingestion_url = (
+        ingestion_url
+        or discover_service("ingestion-service")
+        or DEFAULT_INGESTION
+    )
+
+    print(f"[S] Chave roubada do sensor: {stolen_sensor_id}")
+    print("[S] Pressupõe-se que o atacante já tem o keys.json deste sensor "
+          "(ex.: exfiltração do contentor).")
+
+    try:
+        ring = load_keyring(os.path.join(SEC_DIR, f"{stolen_sensor_id}.json"))
+    except FileNotFoundError as e:
+        print(f"[S] Não encontrei o keyring: {e}")
+        metrics.finalize()
+        return metrics
+
+    key = ring["send"].get(INGESTION_SERVICE_ID)
+
+    if key is None:
+        print(f"[S] O keyring de {stolen_sensor_id} não tem chave para "
+              f"{INGESTION_SERVICE_ID}.")
+        metrics.finalize()
+        return metrics
+
+    # --------------------------------------------------
+    # Teste 1: fazer-se passar por outro sensor
+    # --------------------------------------------------
+
+    victim = victim_sensor_id or f"{stolen_sensor_id}-outro-sensor"
+
+    print(f"[S] Teste 1: assina como {stolen_sensor_id} mas device_id={victim} "
+          f"(esperado: HTTP 403).")
+
+    response = send_signed(
+        metrics, "impersonation", "POST", f"{ingestion_url}/ingest",
+        stolen_sensor_id, key,
+        payload={"device_id": victim, "temperature": 23.0},
+        timeout=timeout
+    )
+
+    if response is not None:
+        print(f"     Resultado: HTTP {response.status_code}")
+        print(
+            "     OK: identidade da assinatura != device_id, rejeitado."
+            if response.status_code == 403
+            else "     ATENÇÃO: esperava-se 403."
+        )
+
+    # --------------------------------------------------
+    # Teste 2: reportar como si próprio (passa — limitação conhecida)
+    # --------------------------------------------------
+
+    print(f"[S] Teste 2: assina e reporta como {stolen_sensor_id}, "
+          f"valor fora do normal (72.0 °C). Esperado: HTTP 200 (aceite).")
+
+    response = send_signed(
+        metrics, "self_report_anomaly", "POST", f"{ingestion_url}/ingest",
+        stolen_sensor_id, key,
+        payload={"device_id": stolen_sensor_id, "temperature": 72.0},
+        timeout=timeout
+    )
+
+    if response is not None:
+        print(f"     Resultado: HTTP {response.status_code}")
+        if response.ok:
+            print(
+                "     LIMITAÇÃO: a autenticação valida a identidade, não o "
+                "conteúdo. Um sensor comprometido com chave válida continua "
+                "a poder mentir sobre a própria leitura (fica para anomaly "
+                "detection, não escolhido neste projeto)."
+            )
+
+    # --------------------------------------------------
+    # Teste 3: flood assinado
+    # --------------------------------------------------
+
+    print(f"[S] Teste 3: flood de {flood_requests} pedidos assinados, "
+          f"concorrência {flood_concurrency}. Esperado: todos aceites, "
+          f"sem rate limiting por identidade.")
+
+    def worker():
+        send_signed(
+            metrics, "authenticated_flood", "POST", f"{ingestion_url}/ingest",
+            stolen_sensor_id, key,
+            payload={
+                "device_id": stolen_sensor_id,
+                "temperature": round(random.uniform(20, 30), 2)
+            },
+            timeout=timeout
+        )
+
+    with ThreadPoolExecutor(max_workers=flood_concurrency) as executor:
+        futures = [executor.submit(worker) for _ in range(flood_requests)]
+        for future in as_completed(futures):
+            future.result()
+
+    metrics.finalize()
+    return metrics
+
+
+# ==================================================
 # ARGUMENTOS CLI
 # ==================================================
 
@@ -794,6 +966,7 @@ def parse_arguments():
             "dos-payload",
             "botnet",
             "hijack",
+            "stolen-key",
             "all"
         ],
         help="Ataque a executar."
@@ -885,6 +1058,32 @@ def parse_arguments():
         help="Nome do ficheiro de resultados."
     )
 
+    parser.add_argument(
+        "--stolen-sensor-id",
+        default=DEFAULT_STOLEN_SENSOR,
+        help="service_id do sensor cuja chave foi roubada."
+    )
+
+    parser.add_argument(
+        "--victim-sensor-id",
+        default=None,
+        help="service_id de outro sensor a impersonar (Teste 1)."
+    )
+
+    parser.add_argument(
+        "--flood-requests",
+        type=int,
+        default=200,
+        help="Número de pedidos do flood assinado."
+    )
+
+    parser.add_argument(
+        "--flood-concurrency",
+        type=int,
+        default=20,
+        help="Concorrência do flood assinado."
+    )
+
     args = parser.parse_args()
 
     verify_positive(
@@ -923,6 +1122,18 @@ def parse_arguments():
         args.payload_size,
         "--payload-size",
         MAX_PAYLOAD_SIZE
+    )
+
+    verify_positive(
+        args.flood_requests, 
+        "--flood-requests", 
+        MAX_REQUESTS
+    )
+    
+    verify_positive(
+        args.flood_concurrency, 
+        "--flood-concurrency", 
+        MAX_CONCURRENCY
     )
 
     if not args.storage_id.strip():
@@ -1005,6 +1216,20 @@ def main():
         metrics = attack_registry_hijack(
             target_service_id=args.storage_id,
             malicious_url=args.malicious_url
+        )
+
+        metrics.print_summary()
+        executed_metrics.append(metrics)
+
+    if args.mode == "stolen-key":
+
+        metrics = attack_stolen_key(
+            stolen_sensor_id=args.stolen_sensor_id,
+            victim_sensor_id=args.victim_sensor_id,
+            ingestion_url=ingestion_url,
+            flood_requests=args.flood_requests,
+            flood_concurrency=args.flood_concurrency,
+            timeout=args.timeout
         )
 
         metrics.print_summary()

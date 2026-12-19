@@ -1,0 +1,15 @@
+{
+  "files": {
+    "common/auth.py": "7ffe514d2cd8c31402c83ef368245d8573de01fa7f9b69074b355d51a976b785",
+    "monitoring/metrics.py": "cb2af5c7322d60262b7ccf2304cb230ec3df0a9d87a8c88b25c0ebb6255fdf23",
+    "monitoring/middleware.py": "d1f0ae0c7464da8f03002c47c4fa19d073a8958862bda9f2eaf3bb204b89f49e",
+    "services/analyticsService.py": "829a9f4719b87f5e9742880608e2c7555d81f98f9ca2070647e686fcf3f604c7",
+    "services/ingestionService.py": "4d075299168d6f519109df45ab9627281d2d005a8980b96ce2149a5f753d1124",
+    "services/serviceRegistry.py": "db19d04ae6f3b185af3fdcad7aef44fd2235eb5280bca3a63f62ee98b27d3d9c",
+    "services/storageService.py": "92f9e3dae24467f1614c31efb8aa0572298ba9e3cfd71412986746bd9756e48d",
+    "services/temperature.py": "6710acc3de33a63d60126dfc77b0308b28ca58d0591393a0675ceca7b6b6b3c7"
+  },
+  "generated_at": "2026-12-19T14:33:43Z",
+  "kind": "code-manifest",
+  "version": "1.0.0"
+}
