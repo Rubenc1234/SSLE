@@ -3,6 +3,8 @@
 import argparse, json, os, secrets, sys
 from pathlib import Path
 
+import hashlib, time, subprocess
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from common.auth import derive_key
@@ -63,6 +65,45 @@ def main():
         policy[s] = {"name": "sensor", "type": "sensor", "url": "none"}
     (out / "policy.json").write_text(json.dumps(policy, indent=2))
     print(f"[ok] {len(rings)} keyrings + policy.json em {out}")
+
+
+    # Manifest de segredos: um por serviço, cobrindo o keys.json de cada um
+    # e, no caso do Registry, também o policy.json.
+    private_key = os.environ.get(
+        "RELEASE_KEY", str(Path.home() / ".ssle-release" / "release_key")
+    )
+    manifests_dir = out / "manifests"
+    manifests_dir.mkdir(parents=True, exist_ok=True)
+
+    def file_hash(p: Path) -> str:
+        return hashlib.sha256(p.read_bytes()).hexdigest()
+
+    for service_id in ids:
+        files = {f"keys.json": file_hash(out / "keys" / f"{service_id}.json")}
+        if service_id == REG:
+            files["policy.json"] = file_hash(out / "policy.json")
+
+        manifest = {
+            "kind": "secrets-manifest",
+            "service_id": service_id,
+            "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "files": files,
+        }
+
+        mpath = manifests_dir / f"{service_id}.json"
+        mpath.write_text(json.dumps(manifest, indent=2, sort_keys=True))
+
+        if Path(private_key).exists():
+            subprocess.run(
+                ["ssh-keygen", "-Y", "sign", "-f", private_key,
+                 "-n", "ssle-release", str(mpath)],
+                check=True
+            )
+        else:
+            print(f"[aviso] chave de release não encontrada; "
+                  f"{mpath} não foi assinado")
+
+    print(f"[ok] manifests de segredos em {manifests_dir}")
 
 
 if __name__ == "__main__":
