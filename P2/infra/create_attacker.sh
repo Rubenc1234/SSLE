@@ -6,12 +6,18 @@ IMAGE="ssle-base"
 
 echo "[+] A verificar se o contentor $CONTAINER_NAME já existe..."
 if incus info "$CONTAINER_NAME" >/dev/null 2>&1; then
-    echo "[+] Contentor já existe. A reiniciar..."
-    incus restart "$CONTAINER_NAME"
+    STATE=$(incus list "$CONTAINER_NAME" --format csv -c s)
+    if [ "$STATE" = "RUNNING" ]; then
+        echo "[+] Contentor já existe e está a correr. A reiniciar..."
+        incus restart "$CONTAINER_NAME"
+    else
+        echo "[+] Contentor já existe mas está parado. A iniciar..."
+        incus start "$CONTAINER_NAME"
+    fi
+    incus exec "$CONTAINER_NAME" -- systemctl is-system-running --wait >/dev/null 2>&1 || true
 else
     echo "[+] A criar o contentor do atacante a partir de $IMAGE..."
     incus launch "$IMAGE" "$CONTAINER_NAME"
-    # Garantir que o sistema dentro do contentor está pronto
     incus exec "$CONTAINER_NAME" -- systemctl is-system-running --wait >/dev/null 2>&1 || true
 fi
 

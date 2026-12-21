@@ -25,36 +25,36 @@ start() {
 }
 
 start registry RACK=r01 NODE=n01 \
-  KEYS_PATH=$SEC/keys/$REG.json \
-  POLICY_PATH=$SEC/policy.json \
+  "KEYS_PATH=$SEC/keys/$REG.json" \
+  "POLICY_PATH=$SEC/policy.json" \
   python3 services/serviceRegistry.py
 
 sleep 2
 
 start storage SERVICE_NAME=storage-service SERVICE_ID=$STO \
   SERVICE_URL=http://localhost:5002 SERVICE_TYPE=storage \
-  RACK=r02 NODE=n01 DB_PATH=$LOGS/storage/temp_data.db \
-  KEYS_PATH=$SEC/keys/$STO.json \
+  RACK=r02 NODE=n01 "DB_PATH=$LOGS/storage/temp_data.db" \
+  "KEYS_PATH=$SEC/keys/$STO.json" \
   python3 services/storageService.py
 
 start ingestion SERVICE_NAME=ingestion-service SERVICE_ID=$ING \
   SERVICE_URL=http://localhost:5001 SERVICE_TYPE=ingestion \
   RACK=r01 NODE=n02 \
-  KEYS_PATH=$SEC/keys/$ING.json \
+  "KEYS_PATH=$SEC/keys/$ING.json" \
   python3 services/ingestionService.py
 
 start analytics SERVICE_NAME=analytics-service SERVICE_ID=$ANA \
   SERVICE_URL=http://localhost:5003 SERVICE_TYPE=analytics \
   RACK=r02 NODE=n02 \
-  KEYS_PATH=$SEC/keys/$ANA.json \
+  "KEYS_PATH=$SEC/keys/$ANA.json" \
   python3 services/analyticsService.py
 
 start sensor1 DEVICE_ID=$SEN1 RACK=r02 NODE=n03 \
-  KEYS_PATH=$SEC/keys/$SEN1.json \
+  "KEYS_PATH=$SEC/keys/$SEN1.json" \
   python3 services/temperature.py
 
 start sensor2 DEVICE_ID=$SEN2 RACK=r03 NODE=n01 \
-  KEYS_PATH=$SEC/keys/$SEN2.json \
+  "KEYS_PATH=$SEC/keys/$SEN2.json" \
   python3 services/temperature.py
 
 echo "A correr. Logs em $LOGS. PIDs: $(tr '\n' ' ' < $LOGS/pids)"

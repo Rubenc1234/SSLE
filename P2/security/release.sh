@@ -52,6 +52,7 @@ for f in "${FILES[@]}"; do
     cp "$f" "$OUT_DIR/$f"
 done
 
+rm -f "$OUT_DIR/manifest.json.sig"
 ssh-keygen -Y sign -f "$PRIVATE_KEY" -n ssle-release "$OUT_DIR/manifest.json"
 
 echo "[ok] Release $VERSION em $OUT_DIR"

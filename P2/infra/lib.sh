@@ -143,6 +143,7 @@ _write_instance_manifest() {
         --extra "${extra_files[@]+"${extra_files[@]}"}"
 
     if [ -f "$RELEASE_KEY" ]; then
+        rm -f "$copies_dir/manifest.json.sig"   # evita o prompt de overwrite
         ssh-keygen -Y sign -f "$RELEASE_KEY" -n ssle-release \
             "$copies_dir/manifest.json" >/dev/null
     else

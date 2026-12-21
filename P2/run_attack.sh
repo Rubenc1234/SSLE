@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# uso: ./run_attack.sh <dos|botnet|hijack|normal> [run]
+# uso: ./run_attack.sh <dos|botnet|hijack|stolen-key|normal> [run]
 #   ex: ./run_attack.sh dos r1
 
 set -uo pipefail
 source "$(dirname "$0")/infra/lib.sh"
 
-ATTACK=${1:?uso: $0 <dos|botnet|hijack|normal> [run]}
+ATTACK=${1:?uso: $0 <dos|botnet|hijack|stolen-key|normal> [run]}
 RUN=${2:-r1}
 ATTACKER=attacker-pt-aveiro-dc1-r99-n99
 LABEL="${ATTACK}_${RUN}"
@@ -13,12 +13,18 @@ OUT="evidencias/$LABEL"
 if [ -e "$OUT/meta.txt" ]; then echo "[ERRO] $OUT ja existe"; exit 1; fi
 mkdir -p "$OUT"
 
-# Comando comum: o attacker.py recebe os URLs por variáveis de ambiente
+STOLEN_SENSOR="sensor-pt-aveiro-dc1-r02-n03"
+
+# Comando comum: o attacker.py recebe os URLs por variáveis de ambiente.
 run_attacker() {
     timeout -k 5 100 incus exec "$ATTACKER" -- timeout -k 5 90 env \
+        PYTHONPATH=/root \
         REGISTRY_URL="http://$REGISTRY.incus:5050" \
         INGESTION_URL="http://$INGESTION.incus:5001" \
         STORAGE_URL="http://$STORAGE.incus:5002" \
+        INGESTION_SERVICE_ID="$INGESTION" \
+        SEC_KEYS_DIR="/root/keys" \
+        STOLEN_SENSOR_ID="$STOLEN_SENSOR" \
         python3 /root/attacker.py "$@" < /dev/null
 }
 
@@ -30,10 +36,12 @@ case "$ATTACK" in
     hijack)
         CMD=(run_attacker hijack --storage-id "$STORAGE" \
                   --malicious-url http://malicious-node.incus:6666) ;;
+    stolen-key)
+        CMD=(run_attacker stolen-key --flood-requests 50) ;;
     normal)
         CMD=(sleep 120) ;;
     *)
-        echo "ataque desconhecido: $ATTACK (usa dos, botnet, hijack ou normal)"; exit 1 ;;
+        echo "ataque desconhecido: $ATTACK (usa dos, botnet, hijack, stolen-key ou normal)"; exit 1 ;;
 esac
 
 # 1) Garantir estado limpo reiniciando os microsserviços
@@ -43,11 +51,7 @@ for c in "$REGISTRY" "$STORAGE" "$INGESTION"; do
 done
 sleep 40
 
-# 2) Enviar a versão mais recente do script do atacante
-#echo "[*] A atualizar o script no contentor do atacante..."
-#incus file push ADTree/attacker.py "$ATTACKER/root/attacker.py" >/dev/null
-
-# 3) Executar o ataque e cronometrar
+# 2) Executar o ataque e cronometrar
 START=$(date +%s)
 echo "label=$LABEL"         >  "$OUT/meta.txt"
 echo "start=$(date -Is)"     >> "$OUT/meta.txt"
@@ -60,7 +64,7 @@ DUR=$((END - START))
 echo "end=$(date -Is)"       >> "$OUT/meta.txt"
 echo "duration_s=$DUR"       >> "$OUT/meta.txt"
 
-# 4) Aguardar o Prometheus fazer o scrape e recolher a telemetria com janela calculada
+# 3) Aguardar o Prometheus fazer o scrape e recolher a telemetria
 sleep 20
 case "$ATTACK" in
     dos|normal) W=150; OFFSET=130 ;;
@@ -75,7 +79,6 @@ echo "window_s=$W"           >> "$OUT/meta.txt"
 echo "[*] A recolher telemetria e métricas pós-ataque..."
 python3 monitoring/collect_baseline.py --label "$LABEL" --window "${W}s" --at "$AT" || echo "[ERRO] collect_baseline falhou"
 
-# Mover o relatório gerado para a pasta de evidências
 if [ -f "ssle_report_$LABEL.json" ]; then
     mv "ssle_report_$LABEL.json" "$OUT/"
 fi

@@ -135,7 +135,7 @@ expect_status "ingest_sem_auth_aceite" "200" bash -c \
 run_step "storage_tem_leitura" bash -c \
     "curl -sf 'http://localhost:$STO_PORT/temperatures?limit=5' | grep -q teste-baseline"
 
-run_step "pytest_integracao_baseline" pytest -m integration -v
+run_step "pytest_integracao_baseline" pytest tests/integration/test_system.py -v
 
 #run_step "dos_payload_baseline" python3 ADTree/attacker.py dos-payload \
 #    --format json --output "$RESULT_DIR/dos_payload_off.json"
