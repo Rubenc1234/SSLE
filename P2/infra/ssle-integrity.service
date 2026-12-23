@@ -1,0 +1,13 @@
+[Unit]
+Description=SSLE - verificador de integridade
+After=incus.service
+
+[Service]
+User=@USER@
+SupplementaryGroups=incus-admin
+ExecStart=/usr/bin/python3 -u @ROOT@/security/integrity_check.py --interval 30
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

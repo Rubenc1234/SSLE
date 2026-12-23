@@ -22,7 +22,9 @@ FILES=(
     services/storageService.py
     services/analyticsService.py
     services/temperature.py
+    common/__init__.py
     common/auth.py
+    monitoring/__init__.py
     monitoring/middleware.py
     monitoring/metrics.py
 )

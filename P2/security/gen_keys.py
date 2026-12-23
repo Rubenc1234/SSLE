@@ -43,7 +43,7 @@ def main():
     out = ROOT / "security" / "out" / env
     (out / "keys").mkdir(parents=True, exist_ok=True)
 
-    # incializa keyrings vaziosa e distribui chaves derivadas
+    # incializa keyrings vazia e distribui chaves derivadas
     ids = {REG, *SERVICES, *SEN}
     rings = {i: {"id": i, "send": {}, "recv": {}} for i in ids}
     for a, b in LINKS:
