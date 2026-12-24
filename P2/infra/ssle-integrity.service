@@ -5,9 +5,12 @@ After=incus.service
 [Service]
 User=@USER@
 SupplementaryGroups=incus-admin
-ExecStart=/usr/bin/python3 -u @ROOT@/security/integrity_check.py --interval 30
+ExecStart=/usr/bin/python3 -u "@ROOT@/security/integrity_check.py" --interval 30
 Restart=always
 RestartSec=10
+
+StandardOutput=append:/var/log/ssle/integrity.log
+StandardError=append:/var/log/ssle/integrity.log
 
 [Install]
 WantedBy=multi-user.target
