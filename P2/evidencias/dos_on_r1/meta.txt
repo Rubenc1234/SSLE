@@ -1,0 +1,7 @@
+label=dos_on_r1
+start=2026-12-25T13:42:33+00:00
+auth_mode=on
+end=2026-12-25T13:43:57+00:00
+duration_s=84
+at_epoch=1798206283
+window_s=150

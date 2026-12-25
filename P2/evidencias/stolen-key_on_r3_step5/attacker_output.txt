@@ -1,0 +1,36 @@
+
+========================================
+ SSLE - EXPERIMENTAÇÃO DE ATAQUES
+========================================
+Modo:       stolen-key
+Registry:   http://registry-pt-aveiro-dc1-r01-n01.incus:5050
+Ingestion:  http://ingestion-pt-aveiro-dc1-r01-n02.incus:5001
+Storage:    http://storage-pt-aveiro-dc1-r02-n01.incus:5002
+========================================
+
+[S] Chave roubada do sensor: sensor-pt-aveiro-dc1-r02-n03
+[S] Pressupõe-se que o atacante já tem o keys.json deste sensor (ex.: exfiltração do contentor).
+[S] Teste 1: assina como sensor-pt-aveiro-dc1-r02-n03 mas device_id=sensor-pt-aveiro-dc1-r02-n03-outro-sensor (esperado: HTTP 403).
+     Resultado: HTTP 403
+     OK: identidade da assinatura != device_id, rejeitado.
+[S] Teste 2: assina e reporta como sensor-pt-aveiro-dc1-r02-n03, valor fora do normal (72.0 °C). Esperado: HTTP 200 (aceite).
+     Resultado: HTTP 200
+     LIMITAÇÃO: a autenticação valida a identidade, não o conteúdo. Um sensor comprometido com chave válida continua a poder mentir sobre a própria leitura (fica para anomaly detection, não escolhido neste projeto).
+[S] Teste 3: flood de 50 pedidos assinados, concorrência 20. Esperado: todos aceites, sem rate limiting por identidade.
+
+=======================================================
+ RELATÓRIO: STOLEN-KEY
+=======================================================
+Duração:             2.2366 s
+Pedidos:             52
+Respostas HTTP 2xx:  51
+Pedidos/segundo:     23.25
+Latência média:      443.59 ms
+Códigos HTTP:        {'403': 1, '200': 51}
+Erros:               {}
+Fases:               {'impersonation': 1, 'self_report_anomaly': 1, 'authenticated_flood': 50}
+=======================================================
+
+
+[+] Execução concluída.
+

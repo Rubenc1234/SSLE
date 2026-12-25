@@ -1,0 +1,28 @@
+
+========================================
+ SSLE - EXPERIMENTAÇÃO DE ATAQUES
+========================================
+Modo:       dos-flood
+Registry:   http://registry-pt-aveiro-dc1-r01-n01.incus:5050
+Ingestion:  http://ingestion-pt-aveiro-dc1-r01-n02.incus:5001
+Storage:    http://storage-pt-aveiro-dc1-r02-n01.incus:5002
+========================================
+
+[A1] DoS Flood: 3000 pedidos com concorrência 30.
+
+=======================================================
+ RELATÓRIO: DOS-FLOOD
+=======================================================
+Duração:             83.0133 s
+Pedidos:             1136
+Respostas HTTP 2xx:  389
+Pedidos/segundo:     13.68
+Latência média:      2146.81 ms
+Códigos HTTP:        {'200': 389}
+Erros:               {'ReadTimeout': 15, 'ConnectTimeout': 732}
+Fases:               {'ingestion': 1136, 'skipped_deadline': 1864}
+=======================================================
+
+
+[+] Execução concluída.
+

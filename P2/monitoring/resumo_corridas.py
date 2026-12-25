@@ -153,13 +153,17 @@ def parse_attacker(path):
     return out
 
 
-def prom_json(d, w):
-    p = os.path.join(d, f"ssle_report_w{w}.json")
-    if os.path.isfile(p):
-        try:
-            return json.load(open(p))
-        except Exception:
-            return None
+def prom_json(d, w, label=None):
+    candidates = [os.path.join(d, f"ssle_report_w{w}.json")]
+    if label:
+        candidates.append(os.path.join(d, f"ssle_report_{label}.json"))
+    for p in candidates:
+        if os.path.isfile(p):
+            try:
+                with open(p, errors="replace") as f:
+                    return json.load(f)
+            except Exception:
+                return None
     return None
 
 
@@ -409,7 +413,7 @@ def main():
 
         # wazuh, prometheus, csv, sqlite
         r.update(wazuh_stats(alerts, allts, start, at))
-        pj = prom_json(d, w)
+        pj = prom_json(d, w, base)
         if pj is None:
             flags.append("SEM_JSON")
         else:

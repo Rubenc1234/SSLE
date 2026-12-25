@@ -1,0 +1,7 @@
+label=botnet_on_r1
+start=2026-12-25T13:38:11+00:00
+auth_mode=on
+end=2026-12-25T13:38:51+00:00
+duration_s=40
+at_epoch=1798205961
+window_s=90

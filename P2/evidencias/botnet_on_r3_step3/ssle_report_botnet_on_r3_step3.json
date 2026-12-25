@@ -1,0 +1,75 @@
+{
+    "scenario": "botnet_on_r3_step3",
+    "timestamp": "2026-12-25T14:28:43.353789",
+    "window": "90s",
+    "at": 1798208918,
+    "at_utc": "2026-12-25T14:28:38+00:00",
+    "data_ok": true,
+    "infrastructure": {
+        "registry-pt-aveiro-dc1-r01-n01": {
+            "cpu_avg_percent": 0.8196496894744134,
+            "cpu_max_percent": 2.239128557927987,
+            "ram_avg_mib": 244.0060763888889,
+            "ram_max_mib": 248.7109375
+        },
+        "storage-pt-aveiro-dc1-r02-n01": {
+            "cpu_avg_percent": 0.49938223484248445,
+            "cpu_max_percent": 1.3203023053819254,
+            "ram_avg_mib": 125.97547743055556,
+            "ram_max_mib": 127.23046875
+        },
+        "ingestion-pt-aveiro-dc1-r01-n02": {
+            "cpu_avg_percent": 1.0888480275049384,
+            "cpu_max_percent": 4.375385230686185,
+            "ram_avg_mib": 218.13194444444446,
+            "ram_max_mib": 222.2890625
+        },
+        "analytics-pt-aveiro-dc1-r02-n02": {
+            "cpu_avg_percent": 0.2697720904176787,
+            "cpu_max_percent": 1.2039807454529978,
+            "ram_avg_mib": 160.72395833333334,
+            "ram_max_mib": 160.80078125
+        }
+    },
+    "services": {
+        "registry-pt-aveiro-dc1-r01-n01": {
+            "rps": 1.413502953687776,
+            "error_rate": 0.0,
+            "latency_p95_seconds": 0.00475,
+            "requests_window": 127.21526583189983
+        },
+        "storage-pt-aveiro-dc1-r02-n01": {
+            "rps": 0.4666666666666666,
+            "error_rate": 0.0,
+            "latency_p95_seconds": 0.09485294117647058,
+            "requests_window": 42.0
+        },
+        "ingestion-pt-aveiro-dc1-r01-n02": {
+            "rps": 0.4666666666666666,
+            "error_rate": 0.0,
+            "latency_p95_seconds": 0.08392857142857141,
+            "requests_window": 42.0
+        },
+        "analytics-pt-aveiro-dc1-r02-n02": {
+            "rps": 0.06666666666666667,
+            "error_rate": 0.0,
+            "latency_p95_seconds": 0.004749999999999999,
+            "requests_window": 6.0
+        },
+        "ingestion_payload_p95_bytes": 95.0
+    },
+    "ingestion_extra": {
+        "ingest_requests_window": 36.0,
+        "ingest_2xx_window": 36.0,
+        "ingest_5xx_window": 0.0,
+        "ingest_peak_rps_45s": 0.4000533404453927
+    },
+    "business": {
+        "registry_register_requests_window": 0.0,
+        "sensor_registrations_window": 0.0,
+        "storage_unique_devices": 2.0,
+        "registry_overwrites": 0.0,
+        "registry_entries_storage": 1.0,
+        "registry_entries_ingestion": 1.0
+    }
+}

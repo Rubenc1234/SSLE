@@ -1,0 +1,7 @@
+label=dos_on_r3_step7
+start=2026-12-25T14:39:26+00:00
+auth_mode=on
+end=2026-12-25T14:40:49+00:00
+duration_s=83
+at_epoch=1798209696
+window_s=150

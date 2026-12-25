@@ -1,0 +1,7 @@
+label=normal_on_r2
+start=2026-12-25T13:55:47+00:00
+auth_mode=on
+end=2026-12-25T13:57:47+00:00
+duration_s=120
+at_epoch=1798207077
+window_s=150

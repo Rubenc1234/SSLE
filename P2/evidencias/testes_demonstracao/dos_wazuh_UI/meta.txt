@@ -1,0 +1,6 @@
+label=dos_wazuh_UI
+start=2026-12-21T18:06:53+00:00
+end=2026-12-21T18:08:16+00:00
+duration_s=83
+at_epoch=1797876543
+window_s=150

@@ -1,0 +1,7 @@
+label=hijack_on_r3_step1
+start=2026-12-25T14:21:29+00:00
+auth_mode=on
+end=2026-12-25T14:21:30+00:00
+duration_s=1
+at_epoch=1798208559
+window_s=90

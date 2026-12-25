@@ -1,0 +1,7 @@
+label=normal_on_r3_step8
+start=2026-12-25T14:42:53+00:00
+auth_mode=on
+end=2026-12-25T14:44:53+00:00
+duration_s=120
+at_epoch=1798209903
+window_s=150
